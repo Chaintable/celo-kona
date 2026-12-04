@@ -20,36 +20,36 @@ runs:
   using: "composite"
   steps:
     - name: Install Just
-      uses: taiki-e/install-action@just
+      uses: taiki-e/install-action@3942e97a2101414e9fd1f4bbea82b074319fbef5 # just
 
     - name: Install mold linker
-      uses: rui314/setup-mold@v1
+      uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
 
     - name: Installs stable rust toolchain
       if: ${{ inputs.channel == 'stable' && inputs.components == '' }}
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       with:
         toolchain: 1.94
 
     - name: Installs stable rust toolchain
       if: ${{ inputs.channel == 'stable' && inputs.components != '' }}
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       with:
         toolchain: 1.94
         components: ${{ inputs.components }}
 
     - name: Installs nightly rust toolchain
       if: ${{ inputs.channel == 'nightly' && inputs.components == '' }}
-      uses: dtolnay/rust-toolchain@nightly
+      uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
 
     - name: Installs nightly rust toolchain
       if: ${{ inputs.channel == 'nightly' && inputs.components != '' }}
-      uses: dtolnay/rust-toolchain@nightly
+      uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
       with:
         components: ${{ inputs.components }}
 
     - name: Installs the rust cache
-      uses: Swatinem/rust-cache@v2
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
         cache-on-failure: true
         prefix-key: ${{ inputs.prefix-key }}
