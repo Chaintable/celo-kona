@@ -1,18 +1,26 @@
 name: release
 
+# Main builds use the commit SHA and releases use the Git tag.
 on:
   release:
     types:
       - created
+  push:
+    branches: [main]
   workflow_dispatch:
 
 env:
   REGISTRY: public.ecr.aws/b2h7a5c4/chaintable
   IMAGE_NAME: celo-writer
   DOCKERFILE: crates/celo-reth/Dockerfile
+  # Trusted only for main and release tags.
+  AWS_ROLE_ARN: arn:aws:iam::294354037686:role/chaintable-celo-kona-ecr-public-publish
 
 jobs:
   build:
+    if: |
+      (github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')) ||
+      ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')
     name: build-${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -43,7 +51,12 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set revision
-        run: echo "REVISION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "REVISION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+          else
+            echo "REVISION=$(git rev-parse --short=8 HEAD)" >> $GITHUB_ENV
+          fi
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -51,7 +64,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Login to Public ECR
@@ -84,7 +97,12 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set revision
-        run: echo "REVISION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "REVISION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+          else
+            echo "REVISION=$(git rev-parse --short=8 HEAD)" >> $GITHUB_ENV
+          fi
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -92,7 +110,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Login to Public ECR
@@ -100,7 +118,7 @@ jobs:
         with:
           registry-type: public
 
-      # release（非 prerelease）才打 latest；tag push / workflow_dispatch 只打 revision
+      # release（非 prerelease）才打 latest；main 只打 commit SHA
       - name: Create and push multi-arch manifest
         run: |
           TAGS="-t ${REGISTRY}/${IMAGE_NAME}:${REVISION}"
